@@ -102,7 +102,7 @@ for p = 1:size(pairs,1)
 
     for n = 1:M+1
         ux = gradient(UFE(n,:),h);
-        EFE(n) = trapz(x,ux.^2 + 0.25*(UFE(n,:).^2-1).^2);
+        EFE(n) = trapz(x,0.5*epsilon^2*ux.^2 + 0.25*(UFE(n,:).^2-1).^2);
     end
 
     % Semi-implicit Euler energy
@@ -110,7 +110,7 @@ for p = 1:size(pairs,1)
 
     for n = 1:M+1
         ux = gradient(USIE(n,:),h);
-        ESIE(n) = trapz(x,ux.^2 + 0.25*(USIE(n,:).^2-1).^2);
+        ESIE(n) = trapz(x,0.5*epsilon^2*ux.^2 + 0.25*(USIE(n,:).^2-1).^2);
     end
 
     tol = 1e-10;
@@ -147,7 +147,7 @@ for p = 1:size(pairs,1)
     end
 
     xlabel('Time')
-    ylim([0,25])
+    ylim([0,10])
     xlim([0,10])
     ylabel('E(U)');
     title(sprintf('h = %g, dt = %g',h,dt));
