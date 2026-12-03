@@ -74,12 +74,41 @@ for p = 1:size(pairs,1)
 
     uExact = q(x,T);
 
+    jFE = find(uFE(1:end-1)>0.5 & uFE(2:end)<=0.5,1);
+
+    if ~isempty(jFE)
+        xFE = x(jFE) + (0.5-uFE(jFE)) * ...
+            (x(jFE+1)-x(jFE))/(uFE(jFE+1)-uFE(jFE));
+        cFE = xFE/T;
+    else
+        cFE = NaN;
+    end
+
+    % Semi-implicit Euler
+    jSIE = find(uSIE(1:end-1)>0.5 & uSIE(2:end)<=0.5,1);
+
+    if ~isempty(jSIE)
+        xSIE = x(jSIE) + (0.5-uSIE(jSIE)) * ...
+            (x(jSIE+1)-x(jSIE))/(uSIE(jSIE+1)-uSIE(jSIE));
+        cSIE = xSIE/T;
+    else
+        cSIE = NaN;
+    end
+
+    % Analytical speed
+    cExact = 3*sqrt(2)*epsilon/2;
+
+    fprintf('\nh = %g, dt = %g\n',h,dt);
+    fprintf('Analytical speed: %.8f\n',cExact);
+    fprintf('FE numerical speed: %.8f\n',cFE);
+    fprintf('SIE numerical speed: %.8f\n',cSIE);
+    
     figure(1);
     subplot(2,3,p)
     plot(x,uFE,'-',x,uSIE,'--',x,uExact,':', 'LineWidth',3);
     xlabel('x');
     ylabel('u');
-    ylim([-1,1])
+    ylim([0,1])
     title(sprintf('h=%g, dt=%g',h,dt));
     set(gca, 'fontsize', 20)
     pbaspect([2.2 1 1])
@@ -112,48 +141,6 @@ for p = 1:size(pairs,1)
         ux = gradient(USIE(n,:),h);
         ESIE(n) = trapz(x,0.5*epsilon^2*ux.^2 + 0.25*(USIE(n,:).^2-1).^2);
     end
-
-    tol = 1e-10;
-
-    figure(3);
-    subplot(2,3,p);
-    plot(t,EFE,'-',t,ESIE,'--','LineWidth',3);
-    hold on
-
-    % Mark increases for Forward Euler
-    turn = 0;
-    incFE = diff(EFE);
-    for l = 2:length(incFE)
-        if incFE(l) > tol && turn == 0
-            scatter(t(l+1),EFE(l+1),'ro','filled');
-            turn = 1;
-        end
-        if incFE(l) < -tol && turn == 1
-            turn = 0;
-        end
-    end
-
-    % Mark increases for Semi-implicit Euler
-    incSIE = diff(ESIE);
-    turn = 0;
-    for l = 2:length(incSIE)
-        if incSIE(l) > tol && turn == 0
-            scatter(t(l+1),ESIE(l+1),'bo','filled');
-            turn = 1;
-        end
-        if incSIE(l) < -tol && turn == 1
-            turn = 0;
-        end
-    end
-
-    xlabel('Time')
-    ylim([0,10])
-    xlim([0,10])
-    ylabel('E(U)');
-    title(sprintf('h = %g, dt = %g',h,dt));
-    set(gca, "FontSize", 20)
-    pbaspect([2.2 1 1])
-    grid on;
 end
 
 figure(1);
