@@ -1,11 +1,16 @@
+figure(1); clf;
+figure(2); clf;
+figure(3); clf;
+
 epsilon = 0.01;
 a = -2;
 b = 4;
 T = 10;
 
-hs = [0.01, 0.5, 1];
-dts = [0.5, 1, 2];
-pairs = [1,3; 2,2; 2,3; 3,1; 3,2; 3,3];
+hs = [0.005, 0.01, 0.02];
+dts = [0.0625, 0.125, 0.15, 0.25, 0.5, 0.6, 1, 2, 2.4];
+
+pairs = [1,1;1,2;1,3;2,4;2,5;2,6;3,7;3,8;3,9];
 
 for p = 1:size(pairs,1)
     i = pairs(p,1);
@@ -73,27 +78,22 @@ for p = 1:size(pairs,1)
     end
 
     uExact = q(x,T);
-
+    
     figure(1);
-    subplot(2,3,p)
+    subplot(3,3,p)
     plot(x,uFE,'-',x,uSIE,'--',x,uExact,':', 'LineWidth',3);
-    xlabel('x');
-    ylabel('u');
-
     ylim([0,1])
-    title(sprintf('h=%g, dt=%g',h,dt));
+    title(sprintf('dt = %g',dts(k)));
     set(gca, 'fontsize', 20)
     pbaspect([2.2 1 1])
     grid on;
 
     figure(2);
-    subplot(2,3,p)
+    subplot(3,3,p)
     plot(t,maxErrorFE,'-',t,maxErrorSIE,'--', 'LineWidth',3);
-    xlabel('Time');
-    ylabel('Max abs err');
-    ylim([0,1])
+    ylim([0,5])
     xlim([0,10])
-    title(sprintf('h=%g, dt=%g',h,dt));
+    title(sprintf('dt = %g',dts(k)));
     set(gca, 'fontsize', 20)
     pbaspect([2.2 1 1])
     grid on;
@@ -114,59 +114,59 @@ for p = 1:size(pairs,1)
         ESIE(n) = trapz(x,0.5*epsilon^2*ux.^2 + 0.25*(USIE(n,:).^2-1).^2);
     end
 
-    tol = 1e-10;
+    tol = 1e-6;
+
+    FE_energy_increases = sum(diff(EFE) > 0);
+    SIE_energy_increases = sum(diff(ESIE) > 0);
+    FE_overall_max_error = max(maxErrorFE);
+    SIE_overall_max_error = max(maxErrorSIE);
+    fprintf('h = %.4f, dt = %.4f | FE energy increases = %d | SIE energy increases = %d | FE max error = %.6e | SIE max error = %.6e\n', h, dt, FE_energy_increases, SIE_energy_increases, FE_overall_max_error, SIE_overall_max_error);
+
 
     figure(3);
-    subplot(2,3,p);
+    subplot(3,3,p);
     plot(t,EFE,'-',t,ESIE,'--','LineWidth',3);
     hold on
-
-    % Mark increases for Forward Euler
-    turn = 0;
     incFE = diff(EFE);
-    for l = 2:length(incFE)
-        if incFE(l) > tol && turn == 0
-            scatter(t(l+1),EFE(l+1),'ro','filled');
-            turn = 1;
-        end
-        if incFE(l) < -tol && turn == 1
-            turn = 0;
-        end
-    end
-
-    % Mark increases for Semi-implicit Euler
     incSIE = diff(ESIE);
-    turn = 0;
-    for l = 2:length(incSIE)
-        if incSIE(l) > tol && turn == 0
-            scatter(t(l+1),ESIE(l+1),'bo','filled');
-            turn = 1;
-        end
-        if incSIE(l) < -tol && turn == 1
-            turn = 0;
-        end
-    end
-
-    xlabel('Time')
-    if p~=1
-        ylim([0.85,1.15])
-    end
-    if p == 1
-        ylim([0,10])
-    end
+    scatter(t(find(incFE > tol)+1), EFE(find(incFE > tol)+1),'ro','filled');
+    scatter(t(find(incSIE > tol)+1), ESIE(find(incSIE > tol)+1), 'bo','filled');
     xlim([0,10])
-    ylabel('E(U)');
-    title(sprintf('h = %g, dt = %g',h,dt));
+    ylim([0.8,1.2])
+    title(sprintf('dt = %g',dts(k)));
     set(gca, "FontSize", 20)
     pbaspect([2.2 1 1])
     grid on;
 end
 
 figure(1);
-sgtitle(sprintf('Forward Euler, Semi-implicit Euler and exact solution at T = %g',T));
+sgtitle(sprintf('Forward Euler, Semi-implicit Euler and exact solution at T = %g',T), 'fontsize', 20);
+xlabel('x');
+set(gcf, 'Position', [100 100 1200 800]);
+annotation('textbox', [0.05 0.72 0.08 0.08],'String', 'h = 0.005','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.05 0.44 0.08 0.08], 'String', 'h = 0.01','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.05 0.16 0.08 0.08], 'String', 'h = 0.02','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.1 0.44 0.08 0.08], 'String', 'u','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.4 0.01 0.2 0.04], 'String', 'x','EdgeColor', 'none','HorizontalAlignment', 'center', 'FontSize', 20);
 
 figure(2);
-sgtitle('Forward vs Semi-implicit Euler: maximum absolute error over time');
+sgtitle('Forward vs Semi-implicit Euler: maximum absolute error over time', 'fontsize', 20);
+xlabel('Time');
+set(gcf, 'Position', [100 100 1200 800]);
+annotation('textbox', [0.05 0.72 0.08 0.08],'String', 'h = 0.005','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.05 0.44 0.08 0.08], 'String', 'h = 0.01','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.05 0.16 0.08 0.08], 'String', 'h = 0.02','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.1 0.44 0.08 0.08], 'String', 'Max abs err','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.4 0.01 0.2 0.04], 'String', 't','EdgeColor', 'none','HorizontalAlignment', 'center', 'FontSize', 20);
+
+
 
 figure(3);
-sgtitle('Discrete energy against time')
+sgtitle('Discrete energy against time', 'fontsize', 20)
+set(gcf, 'Position', [100 100 1200 800]);
+annotation('textbox', [0.05 0.72 0.08 0.08],'String', 'h = 0.005','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.05 0.44 0.08 0.08], 'String', 'h = 0.01','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.05 0.16 0.08 0.08], 'String', 'h = 0.02','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.1 0.44 0.08 0.08], 'String', 'E(U)','EdgeColor', 'none','HorizontalAlignment', 'center', 'Rotation', 90, 'FontSize', 20);
+annotation('textbox', [0.4 0.01 0.2 0.04], 'String', 't','EdgeColor', 'none','HorizontalAlignment', 'center', 'FontSize', 20);
+
